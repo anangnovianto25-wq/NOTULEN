@@ -173,14 +173,21 @@ $('dikte').onclick = () => {
   const pesan = t => { $('info').textContent = t; status(t); };
   const tunggu = setTimeout(() => { if (dikteAktif && !adaHasil)
     pesan('Belum ada teks. Bicara lebih dekat, cek internet, dan cek mikrofon bawaan di setelan Chrome.'); }, 10000);
+    let dasar = $('teks').value;
+  pengenal.onstart = () => { dasar = $('teks').value; };
   pengenal.onresult = e => {
     adaHasil = true;
+    const kalimat = [];
     let sementara = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const t = e.results[i][0].transcript;
-      if (e.results[i].isFinal) $('teks').value += t.trim() + '. ';
-      else sementara += t;
+    for (const r of e.results) {
+      const t = r[0].transcript.trim();
+      if (!r.isFinal) { sementara = t; continue; }
+      if (!t) continue;
+      const akhir = (kalimat[kalimat.length - 1] || '').toLowerCase();
+      if (akhir && t.toLowerCase().startsWith(akhir)) kalimat[kalimat.length - 1] = t;
+      else if (t.toLowerCase() !== akhir) kalimat.push(t);
     }
+    if (kalimat.length) $('teks').value = dasar + kalimat.join('. ') + '. ';
     pesan(sementara ? 'Mendengar: ' + sementara : 'Mendengarkan…');
   };
   pengenal.onerror = e => {
