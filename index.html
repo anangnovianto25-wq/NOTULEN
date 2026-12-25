@@ -210,11 +210,21 @@ async function kecilkan(file) {
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
 }
 $('foto').onchange = $('unggah').onchange = async e => {
-  for (const f of e.target.files) {
-    try { tambah(f.type.startsWith('image/') ? await kecilkan(f) : f, f.name); }
-    catch (x) { status('File tidak bisa dibaca: ' + f.name); }
+  const input = e.target;
+  $('kirim').disabled = true;
+  for (const f of input.files) {
+    try {
+      if (!f.type.startsWith('image/')) { tambah(f, f.name); continue; }
+      status('Membaca tulisan, mohon tunggu…');
+      const gambar = await kecilkan(f);
+      const j = await api({aksi:'baca', tanggal:$('tanggal').value,
+        files:[{nama:f.name, tipe:'image/jpeg', data: await base64(gambar)}]});
+      $('teks').value = [$('teks').value.trim(), j.teks].filter(Boolean).join('\n');
+      status('Tulisan sudah masuk ke catatan. Periksa dulu sebelum membuat notulen.');
+    } catch (x) { status('Gagal membaca ' + f.name + ': ' + x.message); }
   }
-  e.target.value = '';
+  input.value = '';
+  $('kirim').disabled = false;
 };
 
 const base64 = blob => new Promise((ok, gagal) => {
