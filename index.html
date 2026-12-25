@@ -378,5 +378,25 @@ setInterval(async () => {
   }
 }, 1000);
 </script>
+  <script>
+const ulang = document.createElement('button');
+ulang.textContent = 'Siap rekam lagi';
+ulang.style.cssText = 'width:100%;margin-top:10px';
+$('kirim').after(ulang);
+ulang.onclick = () => {
+  if (perekam?.state === 'recording' || dikteAktif) return status('Selesaikan rekaman atau dikte dulu.');
+  if ($('kirim').disabled) return status('Tunggu sampai proses selesai.');
+  if ((bahan.length || $('teks').value.trim()) &&
+      !confirm('Ada bahan yang belum dibuat notulen. Hapus?')) return;
+  bahan = [];
+  tampil();
+  $('teks').value = '';
+  $('hasil').replaceChildren();
+  $('putar').hidden = true;
+  $('info').textContent = 'Tekan tes, lalu bicara seperti saat rapat.';
+  status('Siap merekam lagi.');
+  $('rekam').scrollIntoView({behavior: 'smooth', block: 'center'});
+};
+</script>
 </body>
 </html>
