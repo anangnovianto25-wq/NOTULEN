@@ -364,5 +364,19 @@ setInterval(() => {
   isiLama = kotak.value;
 }, 500);
 </script>
+  <script>
+let kunciLayar = null, meminta = false;
+setInterval(async () => {
+  const aktif = dikteAktif || perekam?.state === 'recording';
+  if (aktif && !meminta && document.visibilityState === 'visible' && (!kunciLayar || kunciLayar.released)) {
+    meminta = true;
+    try { kunciLayar = await navigator.wakeLock?.request('screen'); } catch (e) {}
+    meminta = false;
+  } else if (!aktif && kunciLayar) {
+    kunciLayar.release();
+    kunciLayar = null;
+  }
+}, 1000);
+</script>
 </body>
 </html>
