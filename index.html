@@ -168,7 +168,7 @@ $('dikte').onclick = () => {
   if (!SR) return status('Dikte tidak didukung browser ini. Coba Chrome.');
   if (dikteAktif) { dikteAktif = false; return pengenal.stop(); }
   pengenal = new SR();
-  pengenal.lang = 'id-ID'; pengenal.continuous = true; pengenal.interimResults = true;
+  pengenal.lang = 'id-ID'; pengenal.continuous = !/Android/i.test(navigator.userAgent); pengenal.interimResults = true;
   let adaHasil = false;
   const pesan = t => { $('info').textContent = t; status(t); };
   const tunggu = setTimeout(() => { if (dikteAktif && !adaHasil)
