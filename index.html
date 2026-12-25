@@ -270,7 +270,10 @@ function daftarArsip() {
   const q = $('cari').value.toLowerCase();
   $('arsip').replaceChildren(...data.filter(d => (d.judul + d.tanggal).toLowerCase().includes(q)).map(d => {
     const b = document.createElement('button');
-    b.textContent = `${d.tanggal}: ${d.judul}`;
+    const tgl = /^\d{4}-\d{2}-\d{2}$/.test(d.tanggal)
+  ? new Date(d.tanggal + 'T00:00').toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})
+  : d.tanggal;
+b.textContent = `${d.judul} - ${tgl}`;
     b.onclick = async () => {
       status('Mengambil notulen…');
       try { const j = await api({aksi:'ambil', id:d.id}); lihat(j.isi, j.url); status(''); }
