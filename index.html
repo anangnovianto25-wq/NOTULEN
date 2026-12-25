@@ -101,7 +101,10 @@ const MAKS = 14 * 1024 * 1024;
 let bahan = [], perekam, pengenal, dikteAktif = false, data = [];
 const status = t => $('status').textContent = t;
 
-try { $('url').value = localStorage.url || ''; $('token').value = localStorage.token || ''; } catch (e) {}
+const ALAMAT_SCRIPT = 'https://script.google.com/macros/s/AKfycbySvxwY1m0CRa1ZGs9kwdWfskbD4YGfhJYDgA390gKlXqOFVRjoaCCmh_FtJa7g-rdB/exec';
+$('url').value = ALAMAT_SCRIPT;
+try { $('url').value = localStorage.url || ALAMAT_SCRIPT; $('token').value = localStorage.token || ''; } catch (e) {}
+if (!$('token').value) $('atur').open = true;
 if (!$('url').value) $('atur').open = true;
 $('tanggal').value = new Date().toLocaleDateString('en-CA');
 $('simpan').onclick = () => {
