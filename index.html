@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOTULEN RAPAT OTOMATIS</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#063326">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef5f1;--card:#fff;--ink:#10291f;--green:#0b4f3a;--deep:#063326;--soft:#e3f1ea;--line:#cfe3d9;--mint:#8ee3bd;--btn:#0b4f3a;--on:#fff;--red:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#07140f;--card:#0e211a;--ink:#e4f3ec;--green:#8ee3bd;--soft:#143127;--line:#22483a;--btn:#8ee3bd;--on:#063326;--red:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Plus Jakarta Sans',system-ui,sans-serif}
+header{background:linear-gradient(135deg,#063326,#0f6b4d);color:#fff;padding:36px 16px 72px}
+header div,main{max-width:720px;margin:auto}
+h1{margin:0;font-size:2rem;font-weight:800;line-height:1.2}
+header p{margin:6px 0 0;color:#8ee3bd}
+main{padding:0 16px 56px;margin-top:-44px}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+summary{cursor:pointer;font-weight:600}
+h2{margin:0 0 14px;font-size:1.1rem;color:var(--green)}
+input,textarea,button,.file{font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+input:not([type=file]),textarea{width:100%;margin-top:10px}
+button,.file{cursor:pointer;font-weight:600}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible,.file:focus-within{outline:3px solid #2fbf85;outline-offset:2px}
+.alat{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.file{text-align:center;position:relative}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.utama{background:var(--btn);color:var(--on);border:0;width:100%;margin-top:12px;padding:14px}
+.aktif{background:var(--red);color:var(--bg)}
+ul{padding-left:18px}
+li button{border:0;background:none;padding:0;margin-left:8px;color:var(--red)}
+#simpan,#muat{margin-top:10px}
+#arsip button{display:block;width:100%;text-align:left;margin-top:8px}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;font:inherit}
+a{color:var(--green);font-weight:600}
+#status{color:var(--green);min-height:1.6em;margin-top:8px;text-align:center}
+header button{margin-top:12px;background:#8ee3bd;color:#063326;border:0}
+[hidden]{display:none!important}
+@media(max-width:480px){h1{font-size:1.55rem}section,details{padding:16px}input,textarea,button,.file{min-height:48px}}
+.judul{display:flex;align-items:center;gap:14px;margin:0 0 6px}
+.judul img{flex:none;border-radius:16px;border:2px solid #8ee3bd}
+@media(max-width:480px){.judul img{width:52px;height:52px}}
+</style>
+</head>
+<body>
+<header><div><div class="judul"><img src="icon-192.png" alt="Logo Notulen" width="64" height="64"><h1>NOTULEN RAPAT OTOMATIS</h1></div><p>Mudah, cepat, dan akurat</p><button id="pasang" hidden>Pasang di HP</button></div></header>
+<main>
+<details id="atur"><summary>Pengaturan sambungan</summary>
+  <input id="url" placeholder="URL Web App Apps Script (…/exec)">
+  <input id="token" type="password" placeholder="Token rahasia">
+  <button id="simpan">Simpan pengaturan</button>
+</details>
+
+<section>
+<h2>Data rapat</h2>
+<input id="judul" placeholder="Judul rapat">
+<input id="tanggal" type="date">
+<input id="notulis" placeholder="Nama notulis">
+<input id="peserta" placeholder="Peserta (pisahkan dengan koma)">
+
+</section>
+<section>
+<h2>Bahan notulen</h2>
+<div class="alat">
+<button id="rekam">Mulai rekam</button>
+<button id="dikte">Mulai dikte</button>
+<label class="file">Foto tulisan tangan<input id="foto" type="file" accept="image/*" capture="environment"></label>
+<label class="file">Unggah rekaman / gambar<input id="unggah" type="file" accept="audio/*,image/*" multiple></label>
+</div>
+<ul id="daftar"></ul>
+<textarea id="teks" rows="6" placeholder="Hasil dikte atau catatan ketik"></textarea>
+<button id="kirim" class="utama">Buat notulen</button>
+<div id="status" role="status"></div>
+
+</section>
+<section>
+<h2>Arsip notulen di Drive</h2>
+<input id="cari" placeholder="Cari judul atau tanggal">
+<button id="muat">Muat arsip</button>
+<div id="arsip"></div>
+</section>
+<div id="hasil"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const MAKS = 14 * 1024 * 1024;
+let bahan = [], perekam, pengenal, dikteAktif = false, data = [];
+const status = t => $('status').textContent = t;
+
+try { $('url').value = localStorage.url || ''; $('token').value = localStorage.token || ''; } catch (e) {}
+if (!$('url').value) $('atur').open = true;
+$('tanggal').value = new Date().toLocaleDateString('en-CA');
+$('simpan').onclick = () => {
+  try { localStorage.url = $('url').value.trim(); localStorage.token = $('token').value; } catch (e) {}
+  $('atur').open = false;
+};
+
+async function api(isi) {
+  const url = $('url').value.trim();
+  if (!url) throw new Error('Isi URL Web App di Pengaturan sambungan.');
+  // text/plain mencegah preflight CORS yang tidak didukung Apps Script
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify({...isi, token: $('token').value})});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error);
+  return j;
+}
+
+function tambah(blob, nama) {
+  const total = bahan.reduce((n, b) => n + b.blob.size, blob.size);
+  if (total > MAKS) {
+    status('Total bahan melebihi 14 MB. File ini tidak ditambahkan, tetapi diunduh agar tidak hilang.');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nama; a.click();
+    return;
+  }
+  bahan.push({blob, nama}); tampil();
+}
+function tampil() {
+  $('daftar').replaceChildren(...bahan.map((b, i) => {
+    const li = document.createElement('li'), x = document.createElement('button');
+    li.textContent = `${b.nama} (${(b.blob.size / 1048576).toFixed(1)} MB)`;
+    x.textContent = 'Hapus';
+    x.onclick = () => { bahan.splice(i, 1); tampil(); };
+    li.append(x); return li;
+  }));
+}
+
+$('rekam').onclick = async () => {
+  if (perekam?.state === 'recording') return perekam.stop();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const potongan = [];
+    perekam = new MediaRecorder(stream, {audioBitsPerSecond: 32000});
+    perekam.ondataavailable = e => potongan.push(e.data);
+    perekam.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const tipe = perekam.mimeType.split(';')[0];
+      tambah(new Blob(potongan, {type: tipe}), `rekaman-${Date.now()}.${tipe.split('/')[1]}`);
+      $('rekam').textContent = 'Mulai rekam'; $('rekam').classList.remove('aktif');
+    };
+    const kunci = await navigator.wakeLock?.request('screen').catch(() => null);
+    perekam.addEventListener('stop', () => kunci?.release());
+    perekam.start(1000);
+    $('rekam').textContent = 'Selesai merekam'; $('rekam').classList.add('aktif');
+  } catch (e) { status('Mikrofon tidak bisa dipakai. Izinkan akses mikrofon di browser.'); }
+};
+
+$('dikte').onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return status('Dikte tidak didukung browser ini. Coba Chrome.');
+  if (dikteAktif) { dikteAktif = false; return pengenal.stop(); }
+  pengenal = new SR();
+  pengenal.lang = 'id-ID'; pengenal.continuous = true;
+  pengenal.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++)
+      if (e.results[i].isFinal) $('teks').value += e.results[i][0].transcript + '. ';
+  };
+  pengenal.onerror = e => { if (e.error !== 'no-speech') { dikteAktif = false; status('Dikte berhenti: ' + e.error); } };
+  pengenal.onend = () => {
+    if (dikteAktif) return pengenal.start();
+    $('dikte').textContent = 'Mulai dikte'; $('dikte').classList.remove('aktif');
+  };
+  dikteAktif = true; pengenal.start();
+  $('dikte').textContent = 'Selesai dikte'; $('dikte').classList.add('aktif');
+};
+
+async function kecilkan(file) {
+  const img = await createImageBitmap(file);
+  const s = Math.min(1, 1800 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = img.width * s; c.height = img.height * s;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+}
+$('foto').onchange = $('unggah').onchange = async e => {
+  for (const f of e.target.files) {
+    try { tambah(f.type.startsWith('image/') ? await kecilkan(f) : f, f.name); }
+    catch (x) { status('File tidak bisa dibaca: ' + f.name); }
+  }
+  e.target.value = '';
+};
+
+const base64 = blob => new Promise((ok, gagal) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result.split(',')[1]); r.onerror = gagal;
+  r.readAsDataURL(blob);
+});
+
+$('kirim').onclick = async () => {
+  if (perekam?.state === 'recording' || dikteAktif) return status('Selesaikan rekaman atau dikte dulu.');
+  if (!bahan.length && !$('teks').value.trim()) return status('Tambahkan bahan notulen dulu.');
+  $('kirim').disabled = true; status('Sedang membuat notulen. Jangan tutup halaman ini.');
+  try {
+    const files = await Promise.all(bahan.map(async b => ({
+      nama: b.nama,
+      tipe: b.blob.type.replace('x-m4a', 'm4a').split(';')[0],
+      data: await base64(b.blob)
+    })));
+    const j = await api({aksi:'buat', judul:$('judul').value, tanggal:$('tanggal').value,
+      peserta:$('peserta').value, notulis:$('notulis').value, teks:$('teks').value, files});
+    lihat(j.isi, j.url);
+    bahan = []; tampil(); $('teks').value = '';
+    status('Notulen tersimpan di Drive.');
+  } catch (e) { status('Gagal: ' + e.message); }
+  $('kirim').disabled = false;
+};
+
+function lihat(isi, url) {
+  const pre = document.createElement('pre'), a = document.createElement('a');
+  pre.textContent = isi;
+  a.href = url; a.target = '_blank'; a.textContent = 'Buka di Google Docs';
+  $('hasil').replaceChildren(pre, a);
+  pre.scrollIntoView();
+}
+function daftarArsip() {
+  const q = $('cari').value.toLowerCase();
+  $('arsip').replaceChildren(...data.filter(d => (d.judul + d.tanggal).toLowerCase().includes(q)).map(d => {
+    const b = document.createElement('button');
+    b.textContent = `${d.tanggal}: ${d.judul}`;
+    b.onclick = async () => {
+      status('Mengambil notulen…');
+      try { const j = await api({aksi:'ambil', id:d.id}); lihat(j.isi, j.url); status(''); }
+      catch (e) { status('Gagal: ' + e.message); }
+    };
+    return b;
+  }));
+}
+$('cari').oninput = daftarArsip;
+$('muat').onclick = async () => {
+  status('Memuat arsip…');
+  try { data = (await api({aksi:'daftar'})).data; daftarArsip(); status(data.length ? '' : 'Belum ada notulen.'); }
+  catch (e) { status('Gagal: ' + e.message); }
+};
+try { $('notulis').value = localStorage.notulis || ''; } catch (e) {}
+$('notulis').onchange = () => { try { localStorage.notulis = $('notulis').value; } catch (e) {} };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+let ajakan;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ajakan = e; $('pasang').hidden = false; });
+$('pasang').onclick = () => { ajakan.prompt(); $('pasang').hidden = true; };
+</script>
+</body>
+</html>
