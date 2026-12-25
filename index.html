@@ -50,7 +50,7 @@ header button{margin-top:12px;background:#8ee3bd;color:#063326;border:0}
 <header><div><div class="judul"><img src="icon-192.png" alt="Logo Notulen" width="64" height="64"><h1>NOTULEN RAPAT OTOMATIS</h1></div><p>Mudah, cepat, dan akurat</p><button id="pasang" hidden>Pasang di HP</button></div></header>
 <main>
 <details id="atur"><summary>Pengaturan sambungan</summary>
-  <input id="url" placeholder="URL Web App Apps Script (…/exec)">
+  <input id="url" hidden placeholder="URL Web App Apps Script (…/exec)">
   <input id="token" type="password" placeholder="Token rahasia">
   <button id="simpan">Simpan pengaturan</button>
 </details>
@@ -103,9 +103,8 @@ const status = t => $('status').textContent = t;
 
 const ALAMAT_SCRIPT = 'https://script.google.com/macros/s/AKfycbySvxwY1m0CRa1ZGs9kwdWfskbD4YGfhJYDgA390gKlXqOFVRjoaCCmh_FtJa7g-rdB/exec';
 $('url').value = ALAMAT_SCRIPT;
-try { $('url').value = localStorage.url || ALAMAT_SCRIPT; $('token').value = localStorage.token || ''; } catch (e) {}
+try { $('token').value = localStorage.token || ''; } catch (e) {}
 if (!$('token').value) $('atur').open = true;
-if (!$('url').value) $('atur').open = true;
 $('tanggal').value = new Date().toLocaleDateString('en-CA');
 $('simpan').onclick = () => {
   try { localStorage.url = $('url').value.trim(); localStorage.token = $('token').value; } catch (e) {}
