@@ -59,7 +59,11 @@ header button{margin-top:12px;background:#8ee3bd;color:#063326;border:0}
 <h2>Data rapat</h2>
 <input id="judul" placeholder="Judul rapat">
 <input id="tanggal" type="date">
-<input id="notulis" placeholder="Nama notulis">
+<input id="tempat" placeholder="Tempat rapat">
+<input id="waktu" placeholder="Waktu, contoh: 10.00 s/d 13.00">
+<input id="ketua" placeholder="Ketua / pimpinan rapat">
+<input id="sekretaris" placeholder="Sekretaris">
+<input id="notulis" placeholder="Notulis / pencatat">
 <input id="peserta" placeholder="Peserta (pisahkan dengan koma)">
 
 </section>
@@ -162,16 +166,35 @@ $('dikte').onclick = () => {
   if (!SR) return status('Dikte tidak didukung browser ini. Coba Chrome.');
   if (dikteAktif) { dikteAktif = false; return pengenal.stop(); }
   pengenal = new SR();
-  pengenal.lang = 'id-ID'; pengenal.continuous = true;
+  pengenal.lang = 'id-ID'; pengenal.continuous = true; pengenal.interimResults = true;
+  let adaHasil = false;
+  const pesan = t => { $('info').textContent = t; status(t); };
+  const tunggu = setTimeout(() => { if (dikteAktif && !adaHasil)
+    pesan('Belum ada teks. Bicara lebih dekat, cek internet, dan cek mikrofon bawaan di setelan Chrome.'); }, 10000);
   pengenal.onresult = e => {
-    for (let i = e.resultIndex; i < e.results.length; i++)
-      if (e.results[i].isFinal) $('teks').value += e.results[i][0].transcript + '. ';
+    adaHasil = true;
+    let sementara = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) $('teks').value += t.trim() + '. ';
+      else sementara += t;
+    }
+    pesan(sementara ? 'Mendengar: ' + sementara : 'Mendengarkan…');
   };
-  pengenal.onerror = e => { if (e.error !== 'no-speech') { dikteAktif = false; status('Dikte berhenti: ' + e.error); } };
+  pengenal.onerror = e => {
+    if (e.error === 'no-speech') return;
+    dikteAktif = false;
+    pesan({'not-allowed':'Dikte ditolak: izinkan akses mikrofon.',
+      'audio-capture':'Dikte gagal: mikrofon bawaan tidak ditemukan.',
+      'network':'Dikte gagal: layanan suara tidak tersambung. Cek internet dan pakai Google Chrome.',
+      'service-not-allowed':'Browser ini tidak mengizinkan layanan dikte.'}[e.error] || 'Dikte berhenti: ' + e.error);
+  };
   pengenal.onend = () => {
     if (dikteAktif) return pengenal.start();
+    clearTimeout(tunggu);
     $('dikte').textContent = 'Mulai dikte'; $('dikte').classList.remove('aktif');
   };
+  pesan('Mendengarkan… silakan bicara.');
   dikteAktif = true; pengenal.start();
   $('dikte').textContent = 'Selesai dikte'; $('dikte').classList.add('aktif');
 };
@@ -209,7 +232,7 @@ $('kirim').onclick = async () => {
       data: await base64(b.blob)
     })));
     const j = await api({aksi:'buat', judul:$('judul').value, tanggal:$('tanggal').value,
-      peserta:$('peserta').value, notulis:$('notulis').value, teks:$('teks').value, files});
+      peserta:$('peserta').value, notulis:$('notulis').value, tempat:$('tempat').value, waktu:$('waktu').value, ketua:$('ketua').value, sekretaris:$('sekretaris').value, teks:$('teks').value, files});
     lihat(j.isi, j.url);
     bahan = []; tampil(); $('teks').value = '';
     status('Notulen tersimpan di Drive.');
