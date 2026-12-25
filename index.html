@@ -65,6 +65,8 @@ header button{margin-top:12px;background:#8ee3bd;color:#063326;border:0}
 </section>
 <section>
 <h2>Bahan notulen</h2>
+<label for="mik">Pilih mikrofon</label>
+<select id="mik" style="width:100%;font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px;margin:6px 0 10px"><option value="">Mikrofon bawaan</option></select>
 <button id="tes">Tes mikrofon (5 detik)</button>
 <meter id="level" min="0" max="1" low="0.05" optimum="0.5" value="0" style="width:100%"></meter>
 <p id="info" role="status">Tekan tes, lalu bicara seperti saat rapat.</p>
@@ -137,7 +139,8 @@ function tampil() {
 $('rekam').onclick = async () => {
   if (perekam?.state === 'recording') return perekam.stop();
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const stream = await navigator.mediaDevices.getUserMedia(suara());
+    isiMik();
     const potongan = [];
     perekam = new MediaRecorder(stream, {audioBitsPerSecond: 32000});
     perekam.ondataavailable = e => potongan.push(e.data);
@@ -251,7 +254,8 @@ $('tes').onclick = async () => {
   let stream, ctx;
   $('tes').disabled = true; $('putar').hidden = true;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    stream = await navigator.mediaDevices.getUserMedia(suara());
+    isiMik();
     ctx = new AudioContext(); await ctx.resume();
     const an = ctx.createAnalyser(); ctx.createMediaStreamSource(stream).connect(an);
     const buf = new Uint8Array(an.fftSize), potongan = [];
@@ -279,6 +283,22 @@ $('tes').onclick = async () => {
   stream?.getTracks().forEach(t => t.stop()); ctx?.close();
   $('tes').disabled = false;
 };
+function suara() {
+  const id = $('mik').value;
+  return {audio: id ? {deviceId: {exact: id}} : true};
+}
+async function isiMik() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  let pilihan = $('mik').value;
+  try { pilihan = pilihan || localStorage.mik || ''; } catch (e) {}
+  const alat = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId);
+  $('mik').replaceChildren(new Option('Mikrofon bawaan', ''),
+    ...alat.map((d, i) => new Option(d.label || `Mikrofon ${i + 1}`, d.deviceId)));
+  $('mik').value = alat.some(d => d.deviceId === pilihan) ? pilihan : '';
+}
+$('mik').onchange = () => { try { localStorage.mik = $('mik').value; } catch (e) {} };
+navigator.mediaDevices?.addEventListener('devicechange', isiMik);
+isiMik();
 </script>
 </body>
 </html>
